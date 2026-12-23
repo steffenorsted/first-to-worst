@@ -77,3 +77,6 @@ dialog::backdrop{background:#2b1330aa}
 dialog div{display:flex;gap:10px;margin-top:20px}dialog div button{flex:1}dialog .quiet{background:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.8);opacity:0}}}
 @media(max-height:700px){main{padding-top:4px;gap:8px}ol.rank{gap:6px}ol.rank.can li{min-height:54px;padding-block:0}ol.rank.can b{font-size:16px;line-height:1.2}ol.rank.can .face{height:46px}.turn .face{width:30px;height:28px}.hero{max-height:40vh}}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #snow{opacity:.4}}
+:root[data-theme=dark] #snow{opacity:.4}

@@ -22,6 +22,7 @@ Der skal være internet, og spillet skal være åbent på værtens skærm.
 | `js/game.js` | Reglerne. Bruges af begge udgaver. |
 | `js/net.js` | Forbindelsen mellem mobilerne. Kan skiftes ud med en database. |
 | `js/app.js` | Skærmene. |
+| `js/snow.js` | Sneen i baggrunden. Slet linjen i `index.html` for at fjerne den. |
 | `vendor/` | PeerJS 1.5.5, MQTT.js 5.18.1 og qrcode-generator 2.0.4, alle MIT. |
 
 Test reglerne med `npm test`.
