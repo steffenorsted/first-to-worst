@@ -163,7 +163,7 @@ const btn = (act, text, cls = '', more = '') => `<button data-act="${act}" class
 
 function home() {
   const hot = store.get('hot'), host = phonesWork && store.get('host'), guest = phonesWork && store.get('guest');
-  return `<div class="center stack"><h1>Helt i bund</h1><p>Én rangerer fem ting fra bedst til værst. Resten gætter rækkefølgen.</p></div>
+  return `<div class="center stack"><h1>First to Wörst</h1><p>Én rangerer fem ting fra bedst til værst. Resten gætter rækkefølgen.</p></div>
   ${tower()}
   <div class="stack">
     ${hot ? btn('resume-hot', 'Fortsæt spillet på denne telefon') : ''}${host ? btn('resume-host', `Fortsæt rum ${esc(host.code)}`) : ''}${guest ? btn('resume-guest', `Tilbage til rum ${esc(guest.code)}`) : ''}

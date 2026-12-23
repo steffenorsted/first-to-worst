@@ -1,4 +1,4 @@
-# Helt i bund (arbejdstitel)
+# First to Wörst
 
 Dansk selskabsspil: én spiller rangerer fem emner fra bedst til værst, og resten gætter rækkefølgen.
 

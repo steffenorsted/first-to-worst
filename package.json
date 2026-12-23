@@ -1,1 +1,1 @@
-{ "name": "helt-i-bund", "private": true, "scripts": { "test": "node --test" } }
+{ "name": "first-to-worst", "private": true, "scripts": { "test": "node --test" } }

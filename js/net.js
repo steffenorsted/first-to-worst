@@ -2,7 +2,7 @@
 // PeerJS' gratis tjeneste hjælper kun mobilerne med at finde hinanden.
 const Net = (() => {
   const LETTERS = 'ABCDEFGHJKMNPRSTUVWXYZ';
-  const PREFIX = 'helt-i-bund-v1-';
+  const PREFIX = 'first-to-worst-v1-';
   const BEAT = 3000, SILENT = 10000;
 
   // Kun til test på egen computer: ?peerport=9000 bruger en lokal formidler.
