@@ -1,6 +1,7 @@
 # First to Wörst
 
-Dansk selskabsspil: én spiller rangerer fem emner fra bedst til værst, og resten gætter rækkefølgen.
+Dansk selskabsspil: én spiller rangerer fem emner fra bedst til værst, og de andre gætter rækkefølgen.
+Hold spiller mod hinanden (en holdkammerat gætter), eller alle spiller sammen mod spillet.
 
 - **På én telefon:** telefonen går på skift.
 - **På hver jeres mobil:** én mobil er vært, de andre scanner en QR-kode eller skriver en kode på fem bogstaver.

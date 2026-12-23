@@ -10,7 +10,8 @@ const Game = (() => {
     return a;
   };
 
-  const DEFAULTS = { count: 5, mild: false, rounds: 1, packs: ['hverdag', 'mad', 'dansk', 'fritid', 'digital'], custom: [] };
+  // teams: 0 er alle sammen mod spillet, ellers antallet af hold, der spiller mod hinanden
+  const DEFAULTS = { teams: 0, count: 5, mild: false, rounds: 1, packs: ['hverdag', 'mad', 'dansk', 'fritid', 'digital'], custom: [] };
 
   function pool(settings, packs) {
     const all = packs.filter(p => settings.packs.includes(p.id)).flatMap(p => p.topics);
@@ -33,21 +34,48 @@ const Game = (() => {
     s.phase = 'rank';
   }
 
-  // players: [{ id, name, on }]
+  const members = (players, t) => players.filter(p => p.team === t);
+  const teamsReady = (players, n) => Array.from({ length: n }, (_, t) => members(players, t).length).every(x => x > 1);
+  const smallest = (players, n) => Array.from({ length: n }, (_, t) => t).reduce((a, b) => members(players, b).length < members(players, a).length ? b : a, 0);
+  // Ryst posen: lige store hold (eller så tæt på som muligt) i tilfældig rækkefølge
+  function draw(players, n, rnd) {
+    const team = new Map(shuffle(players.map(p => p.id), rnd).map((id, i) => [id, i % n]));
+    return players.map(p => ({ ...p, team: team.get(p.id) }));
+  }
+  // Sørger for, at alle har et hold, der findes
+  function seat(players, n) {
+    const out = [];
+    for (const p of players) out.push({ ...p, team: p.team < n ? p.team : null });
+    for (const p of out) if (p.team == null) p.team = smallest(out, n);
+    return out;
+  }
+  // Holdene skiftes, og alle hold får lige mange ture, også når de ikke er lige store
+  function teamOrder(players, n, rounds) {
+    const most = Math.max(...Array.from({ length: n }, (_, t) => members(players, t).length));
+    return Array.from({ length: most * rounds }, (_, i) => Array.from({ length: n }, (_, t) => {
+      const m = members(players, t);
+      return m[i % m.length].id;
+    })).flat();
+  }
+
+  // players: [{ id, name, on, team }]
   function start(players, settings, packs) {
     const s = {
       players, settings, pool: pool(settings, packs), used: [], cards: [], turn: 0,
-      order: Array.from({ length: settings.rounds }, () => players.map(p => p.id)).flat(),
-      score: { group: 0, game: 0 }, history: [],
+      order: settings.teams ? teamOrder(players, settings.teams, settings.rounds) : Array.from({ length: settings.rounds }, () => players.map(p => p.id)).flat(),
+      score: { group: 0, game: 0 }, teamScore: Array(settings.teams || 0).fill(0), history: [],
     };
     deal(s);
     return s;
   }
 
   const ranker = s => s.order[s.turn];
-  const guessers = s => s.players.filter(p => p.on && p.id !== ranker(s));
+  const teamOf = (s, id) => s.players.find(p => p.id === id)?.team;
+  const mayGuess = (s, id) => id !== ranker(s) && (!s.settings.teams || teamOf(s, id) === teamOf(s, ranker(s)));
+  const guessers = s => s.players.filter(p => p.on && mayGuess(s, p.id));
 
-  // 'hit' giver gruppen et point, 'miss' giver spillet et point, 'near' giver ingen point
+  // Alle mod spillet: 'hit' giver gruppen et point, 'miss' giver spillet et point, 'near' giver ingen point.
+  // Hold: 'hit' giver holdet et point. Med milde point giver 'hit' to og 'near' ét.
   function judge(s, i) {
     const off = Math.abs(s.secret.indexOf(s.guess[i]) - i);
     return off === 0 ? 'hit' : s.settings.mild && off === 1 ? 'near' : 'miss';
@@ -71,7 +99,7 @@ const Game = (() => {
     if (!a || a.turn !== undefined && a.turn !== old.turn) return old;
     const s = structuredClone(old);
     const isRanker = shared || by === ranker(s);
-    const isGuesser = shared || by !== ranker(s);
+    const isGuesser = shared || mayGuess(s, by);
     switch (a.type) {
       case 'redraw':
         if (s.phase !== 'rank' || !isRanker) return old;
@@ -102,14 +130,16 @@ const Game = (() => {
           const marks = s.guess.map((_, i) => judge(s, i));
           const group = marks.filter(m => m === 'hit').length, game = marks.filter(m => m === 'miss').length;
           s.score.group += group; s.score.game += game;
-          s.history.push({ by: ranker(s), group, game, top: s.secret[0], bottom: s.secret.at(-1) });
+          const team = teamOf(s, ranker(s)), points = s.settings.mild ? group * 2 + marks.filter(m => m === 'near').length : group;
+          if (s.settings.teams) s.teamScore[team] += points;
+          s.history.push({ by: ranker(s), group, game, points, top: s.secret[0], bottom: s.secret.at(-1) });
         }
         return s;
       case 'next':
         if (s.phase !== 'reveal' || s.shown < s.cards.length || !(isRanker || host)) return old;
         advance(s); return s;
-      case 'skip':                                 // rangøren er væk
-        if (s.phase !== 'rank' || !host) return old;
+      case 'skip':                                 // rangøren er væk, eller der er ingen tilbage til at gætte
+        if (!host || !(s.phase === 'rank' || s.phase === 'guess' && !guessers(s).length)) return old;
         advance(s); return s;
     }
     return old;
@@ -117,8 +147,9 @@ const Game = (() => {
 
   function join(old, player) {
     const s = structuredClone(old);
+    if (s.settings.teams) player = { ...player, team: smallest(s.players, s.settings.teams) };
     s.players.push(player);
-    if (s.phase !== 'end') s.order.push(player.id);
+    if (s.phase !== 'end' && !s.settings.teams) s.order.push(player.id);   // på hold gætter en sen spiller med, så turene stadig er lige
     return s;
   }
 
@@ -139,6 +170,6 @@ const Game = (() => {
     return v;
   }
 
-  return { DEFAULTS, shuffle, pool, start, act, join, presence, viewFor, ranker, guessers, judge };
+  return { DEFAULTS, shuffle, pool, start, act, join, presence, viewFor, ranker, guessers, judge, members, teamsReady, smallest, draw, seat, teamOf, mayGuess };
 })();
 if (typeof module !== 'undefined') module.exports = Game;

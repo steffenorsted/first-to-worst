@@ -53,3 +53,43 @@ test('små bunker blandes igen', () => {
   let s = Game.start(people(12), { ...Game.DEFAULTS, packs: [], custom: ['a', 'b', 'c', 'd', 'e', 'f'] }, PACKS);
   for (let i = 0; i < 11; i++) { assert.equal(new Set(s.cards).size, 5); s = Game.act(s, { type: 'skip' }, 'p1', true); }
 });
+const squad = (sizes) => sizes.flatMap((n, t) => Array.from({ length: n }, (_, i) => ({ id: `t${t}m${i}`, name: `t${t}m${i}`, on: true, team: t })));
+const match = (sizes, o = {}) => Game.start(squad(sizes), { ...Game.DEFAULTS, teams: sizes.length, ...o }, PACKS);
+
+test('hold: turene skifter mellem holdene, og alle rangerer', () => {
+  assert.deepEqual(match([2, 2]).order, ['t0m0', 't1m0', 't0m1', 't1m1']);
+  assert.equal(new Set(match([2, 2, 2]).order).size, 6); assert.equal(new Set(match([3, 3]).order).size, 6);
+  const o = match([2, 3]).order; assert.equal(o.filter(x => x[1] === '0').length, 3); assert.equal(new Set(o).size, 5);
+});
+test('hold: kun holdkammerater gætter, og kun rangørens hold får point', () => {
+  let s = match([3, 3]); s = Game.act(s, { type: 'rank', order: s.cards }, 't0m0');
+  assert.equal(Game.act(s, { type: 'agree' }, 't1m0'), s);
+  assert.equal(Game.act(s, { type: 'move', item: s.guess[0], to: 2 }, 't1m0'), s);
+  assert.ok(Game.viewFor(s, 't1m0').secret.every(x => x === null));
+  s = Game.act(s, { type: 'agree' }, 't0m1'); assert.equal(s.phase, 'guess');
+  s = Game.act(s, { type: 'agree' }, 't0m2'); assert.equal(s.phase, 'reveal');
+  for (let i = 0; i < 5; i++) s = Game.act(s, { type: 'show', shown: i }, 't0m0');
+  assert.deepEqual(s.teamScore, [5, 0]);
+});
+test('hold: milde point giver to og ét', () => {
+  let s = match([2, 2], { mild: true }); const [a, b, c, d, e] = s.cards;
+  s = Game.act(s, { type: 'rank', order: [b, a, c, d, e] }, 't0m0'); s = Game.act(s, { type: 'agree' }, 't0m1');
+  for (let i = 0; i < 5; i++) s = Game.act(s, { type: 'show', shown: i }, 't0m0');
+  assert.deepEqual(s.teamScore, [8, 0]);
+});
+test('ryst posen giver lige store hold og beholder alle', () => {
+  for (const [n, t] of [[4, 2], [6, 2], [6, 3], [5, 2]]) for (let i = 0; i < 50; i++) {
+    const p = Game.draw(people(n), t); assert.equal(p.length, n);
+    const z = Array.from({ length: t }, (_, x) => Game.members(p, x).length); assert.ok(Math.max(...z) - Math.min(...z) <= 1); assert.ok(Game.teamsReady(p, t));
+  }
+  assert.ok(new Set(Array.from({ length: 60 }, () => Game.draw(people(4), 2).map(p => p.team).join(''))).size > 3);
+});
+test('hold: væk holdkammerat kan springes over, og sen spiller får det mindste hold', () => {
+  let s = match([2, 3]); s = Game.act(s, { type: 'rank', order: s.cards }, 't0m0');
+  assert.equal(Game.act(s, { type: 'skip' }, 't1m0', true), s);
+  s = Game.presence(s, 't0m1', false); s = Game.act(s, { type: 'skip' }, 't1m0', true); assert.equal(s.turn, 1);
+  s = Game.join(s, { id: 'ny', name: 'ny', on: true }); assert.equal(Game.teamOf(s, 'ny'), 0);
+});
+test('seat flytter spillere fra hold, der ikke findes mere', () => {
+  const p = Game.seat(squad([2, 2, 2]), 2); assert.ok(p.every(x => x.team < 2)); assert.equal(Game.members(p, 0).length, 3);
+});
