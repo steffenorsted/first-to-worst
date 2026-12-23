@@ -11,6 +11,7 @@ h1{font-size:clamp(36px,11vw,52px)}h2{font-size:clamp(28px,8vw,36px)}
 p{margin:0;max-width:60ch}
 .mute{color:var(--mute)}
 .fill{flex:1}
+.edition{background:var(--go);color:var(--on-go);border-radius:12px;padding:8px 16px;line-height:1.25;justify-self:center;rotate:-1.5deg;text-wrap:balance}.edition b{font:800 20px/1 Grandstander,sans-serif}.edition span{display:inline-block}
 button,input,textarea{font:inherit;color:inherit}
 button{min-height:52px;padding:10px 20px;border:0;border-radius:16px;background:var(--go);color:var(--on-go);font-weight:700;cursor:pointer;touch-action:manipulation}
 button.quiet{background:var(--card);color:var(--ink)}
