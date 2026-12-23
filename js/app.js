@@ -128,6 +128,7 @@ function removePlayer(id) {
 // ---------- Gæst ----------
 function joinRoom(code, name) {
   ui.mode = 'guest'; ui.screen = 'game'; ui.error = ''; ui.status = 'joining'; ui.code = code; view = null;
+  history.replaceState(null, '', '#' + code);          // så en genindlæsning finder tilbage til rummet
   net = Net.guest(code, () => ({ key, name }), {
     status(s) { ui.status = s; render(); },
     message(m) {
@@ -203,7 +204,7 @@ function joinForm() {
 }
 
 const STATUS = {
-  joining: 'Forbinder til rummet …', missing: 'Rummet svarer ikke. Tjek koden, og at værtens skærm er tændt. Jeg prøver igen.',
+  joining: 'Forbinder til rummet. Det kan tage op til et halvt minut.', missing: 'Rummet svarer ikke. Tjek koden, og at spillet er åbent på værtens skærm. Jeg prøver igen.',
   lost: 'Forbindelsen er væk. Jeg prøver igen.', taken: 'Rummet er ved at blive åbnet igen. Det kan tage et minut.', unsupported: 'Denne browser kan ikke forbinde til andre mobiler. Prøv Safari eller Chrome.',
 };
 const top = text => `<header><span>${text}</span>${btn('quit', ui.mode === 'guest' ? 'Forlad' : 'Afslut', 'link')}</header>${ui.status ? `<p class="bar" role="status">${STATUS[ui.status]}</p>` : ''}`;
